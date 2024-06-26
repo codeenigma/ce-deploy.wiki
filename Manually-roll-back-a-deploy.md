@@ -140,10 +140,16 @@ Once you have completed your hotfixes and you want to ensure they are captured, 
 ```sh
 # Copy the old image to one side, just in case
 cp /home/deploy/shared/acme-website_dev/deploy/acme-website_dev.sqsh cp /home/deploy/shared/acme-website_dev/deploy/acme-website_dev_failed.sqsh
+# Set your link back to the live deploy website
+rm /home/deploy/builds/acme-website_dev/live.acme-website_dev
+ln -s /home/deploy/deploy/acme-website_dev/acme-website_dev_build_26 /home/deploy/builds/acme-website_dev/live.acme-website_dev
 # Create a new SquashFS image, excluding the current image
 mksquashfs /home/deploy/builds/acme-website_dev /tmp/acme-website_dev_26.sqsh -e /home/deploy/builds/acme-website_dev/deploy.sqsh
 # Copy the image to the shared drive so it gets used in future autoscale events
 mv /tmp/acme-website_dev_26.sqsh /home/deploy/shared/acme-website_dev/deploy/acme-website_dev.sqsh
+# Fix the link again so your patched site is served
+rm /home/deploy/builds/acme-website_dev/live.acme-website_dev
+ln -s /home/deploy/builds/acme-website_dev/acme-website_dev_build_26 /home/deploy/builds/acme-website_dev/live.acme-website_dev
 ```
 
 At this point you are done, effectively your live servers are not using the mounted SquashFS image, you have left them serving the site from the server's normal disk in `/home/deploy/builds`, but this doesn't actually matter. If they become unhealthy then autoscaling will replace them with a new machine, which will correctly grab the SquashFS image from the shared drive and mount it on boot.
