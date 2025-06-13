@@ -3,6 +3,7 @@ Although we have `revert.sh` to recover builds, it does not always succeed. This
 To roll back `ce-deploy` builds you need to know the following things:
 * the location of the code
 * the location of the symlink for the live site
+* the ID number of the build you want to roll back to
 * (sometimes) the location of the database backups
 * (sometimes) the database name and credentials
 
@@ -128,6 +129,15 @@ mv /tmp/acme-website_dev_26.sqsh /home/deploy/shared/acme-website_dev/deploy/acm
 ```
 
 This you can do on one single server. However, once you have done that you must follow the instructions in the previous section to copy down your new image and unmount and remount the image on the server, which you must do on all servers.
+
+## Updating the track file
+There is a text file on the deploy server containing the ID of the previous successful build. If you are rolling back a build, this will currently point to the "bad" build you're rolling back from. The track files will be in the `ce-deploy` directory on your deploy server, which is typically at `/home/deploy/ce-deploy/track`. Within that directory there will be a track file for each project/build type combination. The name of the track file is set by the `--build-id` parameter which is passed to the shell script for deployments, for example your GitLab CI might have a command like this to deploy an application:
+
+```sh
+/bin/sh /home/deploy/ce-deploy/scripts/deploy.sh --build-id acme-website-dev --playbook deploy/acme-dev.yml --workspace "$CI_PROJECT_DIR" --build-number ${CI_PIPELINE_IID}
+```
+
+We can see that `--build-id` is set to `acme-website-dev` so we will find a file at `/home/deploy/ce-deploy/track/acme-website-dev` which will contain the last known good build ID. We're rolling back to build `26` in our example, so we need to edit that file and put `26` in it so `ce-deploy` now considers our rolled back build ID to be the most recent good build. If we fail to do this other things will fail later, including potentially the next real build.
 
 ## Hotfixes
 On standalone servers and ASGs using the `mount_type` of `tarball` you can just edit the code, remembering to do so on each web server in an ASG and also clear caches. Restarting PHP isn't  bad idea either, to clear any opcode caching. As before, ensure you recreate the tarball and copy it to shared to future proof autoscaling events, instructions above.
